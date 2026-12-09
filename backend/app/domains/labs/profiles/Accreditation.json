@@ -1,0 +1,72 @@
+{
+  "@context": [
+    "{{ROOT_PROFILE}}",
+    {
+      "@version": 1.1,
+      "type": "@type",
+      "domain": {
+        "@id": "sc:domain",
+        "@type": "xsd:string"
+      },
+      "status": {
+        "@id": "sc:status",
+        "@type": "xsd:string"
+      },
+      "event": {
+        "@id": "sc:event",
+        "@type": "xsd:string"
+      },
+      "effectiveFrom": {
+        "@id": "sc:effectiveFrom",
+        "@type": "xsd:dateTime"
+      },
+      "note": {
+        "@id": "sc:note",
+        "@type": "xsd:string"
+      },
+      "proof": {
+        "@id": "sc:proof",
+        "@type": "@json"
+      },
+      "Accreditation": "sc:Accreditation",
+      "authority": {
+        "@id": "sc:authority",
+        "@type": "@json"
+      },
+      "subject": {
+        "@id": "sc:subject",
+        "@type": "@json"
+      },
+      "basis": {
+        "@id": "sc:basis",
+        "@type": "xsd:string"
+      },
+      "reference": {
+        "@id": "sc:reference",
+        "@type": "xsd:string"
+      },
+      "scope": {
+        "@id": "sc:scope",
+        "@container": "@set"
+      },
+      "validFrom": {
+        "@id": "schema:validFrom",
+        "@type": "xsd:date"
+      },
+      "validTo": {
+        "@id": "schema:validThrough",
+        "@type": "xsd:date"
+      }
+    }
+  ],
+  "@id": "https://scopecheck.example/profiles/labs/Accreditation",
+  "schema:title": "Laboratory accreditation (ISO/IEC 17025)",
+  "schema:description": "Issued by the national accreditation body to a testing or calibration laboratory. scope lists the accredited test standards and methods. Each lifecycle step (scope extension or reduction, suspension, reinstatement, renewal, withdrawal) is a new version with its effectiveFrom.",
+  "tar:qualities": {
+    "issuer_role": "accreditation body",
+    "jurisdiction": {
+      "law": "Law No. 05/L-117 on Accreditation",
+      "territory": "Kosovo"
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "@context": [
+    "{{ROOT_PROFILE}}",
+    {
+      "@version": 1.1,
+      "type": "@type",
+      "domain": {
+        "@id": "sc:domain",
+        "@type": "xsd:string"
+      },
+      "status": {
+        "@id": "sc:status",
+        "@type": "xsd:string"
+      },
+      "event": {
+        "@id": "sc:event",
+        "@type": "xsd:string"
+      },
+      "effectiveFrom": {
+        "@id": "sc:effectiveFrom",
+        "@type": "xsd:dateTime"
+      },
+      "note": {
+        "@id": "sc:note",
+        "@type": "xsd:string"
+      },
+      "proof": {
+        "@id": "sc:proof",
+        "@type": "@json"
+      },
+      "ProgrammeAccreditation": "sc:ProgrammeAccreditation",
+      "authority": {
+        "@id": "sc:authority",
+        "@type": "@json"
+      },
+      "subject": {
+        "@id": "sc:subject",
+        "@type": "@json"
+      },
+      "basis": {
+        "@id": "sc:basis",
+        "@type": "xsd:string"
+      },
+      "reference": {
+        "@id": "sc:reference",
+        "@type": "xsd:string"
+      },
+      "scope": {
+        "@id": "sc:scope",
+        "@container": "@set"
+      },
+      "validFrom": {
+        "@id": "schema:validFrom",
+        "@type": "xsd:date"
+      },
+      "validTo": {
+        "@id": "schema:validThrough",
+        "@type": "xsd:date"
+      }
+    }
+  ],
+  "@id": "https://scopecheck.example/profiles/academia/ProgrammeAccreditation",
+  "schema:title": "Study programme accreditation",
+  "schema:description": "Issued by the accreditation agency to a higher-education institution. scope lists the accredited study programme identifiers.",
+  "tar:qualities": {
+    "issuer_role": "accreditation agency",
+    "jurisdiction": {
+      "territory": "Kosovo"
+    }
+  }
+}

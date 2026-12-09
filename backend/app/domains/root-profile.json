@@ -1,0 +1,27 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "schema": "http://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "sc": "https://scopecheck.example/ns#",
+    "organization_key": {
+      "@id": "https://gateway.satp.ietf.org/asset_schema_org_key",
+      "@context": {
+        "public_key": {
+          "@id": "https://gateway.satp.ietf.org/asset_schema_pub_key",
+          "@type": "schema:string"
+        },
+        "issued": {
+          "@id": "https://gateway.satp.ietf.org/asset_schema_key_issued",
+          "@type": "schema:string"
+        }
+      }
+    },
+    "qualities": {
+      "@id": "https://gateway.satp.ietf.org/asset_schema_qualities"
+    }
+  },
+  "@id": "https://scopecheck.example/profiles/root",
+  "schema:title": "ScopeCheck root profile: authority -> scoped issuer -> credential",
+  "schema:description": "Shared vocabulary for authorisations with a scope, the credentials issued under them, and the people who sign them."
+}

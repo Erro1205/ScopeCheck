@@ -1,0 +1,77 @@
+{
+  "@context": [
+    "{{ROOT_PROFILE}}",
+    {
+      "@version": 1.1,
+      "type": "@type",
+      "domain": {
+        "@id": "sc:domain",
+        "@type": "xsd:string"
+      },
+      "status": {
+        "@id": "sc:status",
+        "@type": "xsd:string"
+      },
+      "event": {
+        "@id": "sc:event",
+        "@type": "xsd:string"
+      },
+      "effectiveFrom": {
+        "@id": "sc:effectiveFrom",
+        "@type": "xsd:dateTime"
+      },
+      "note": {
+        "@id": "sc:note",
+        "@type": "xsd:string"
+      },
+      "proof": {
+        "@id": "sc:proof",
+        "@type": "@json"
+      },
+      "TestCertificate": "sc:TestCertificate",
+      "issuer": {
+        "@id": "sc:issuer",
+        "@type": "@json"
+      },
+      "authorisation": {
+        "@id": "sc:authorisation",
+        "@type": "@id"
+      },
+      "signer": {
+        "@id": "sc:signer",
+        "@type": "@id"
+      },
+      "certificateNumber": {
+        "@id": "sc:certificateNumber",
+        "@type": "xsd:string"
+      },
+      "testStandard": {
+        "@id": "sc:testStandard",
+        "@type": "xsd:string"
+      },
+      "testDate": {
+        "@id": "sc:testDate",
+        "@type": "xsd:date"
+      },
+      "sample": {
+        "@id": "sc:sample",
+        "@type": "xsd:string"
+      },
+      "result": {
+        "@id": "sc:result",
+        "@type": "xsd:string"
+      },
+      "conformity": {
+        "@id": "sc:conformity",
+        "@type": "xsd:string"
+      }
+    }
+  ],
+  "@id": "https://scopecheck.example/profiles/labs/TestCertificate",
+  "schema:title": "Test certificate",
+  "schema:description": "Issued by an accredited laboratory for a sample. Points to the lab's Accreditation TAR (authorisation) and to the signing technician's TechnicianQualification TAR (signer).",
+  "tar:qualities": {
+    "issuer_role": "accredited laboratory",
+    "registration_window_days": 30
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "@context": [
+    "{{ROOT_PROFILE}}",
+    {
+      "@version": 1.1,
+      "type": "@type",
+      "domain": {
+        "@id": "sc:domain",
+        "@type": "xsd:string"
+      },
+      "status": {
+        "@id": "sc:status",
+        "@type": "xsd:string"
+      },
+      "event": {
+        "@id": "sc:event",
+        "@type": "xsd:string"
+      },
+      "effectiveFrom": {
+        "@id": "sc:effectiveFrom",
+        "@type": "xsd:dateTime"
+      },
+      "note": {
+        "@id": "sc:note",
+        "@type": "xsd:string"
+      },
+      "proof": {
+        "@id": "sc:proof",
+        "@type": "@json"
+      },
+      "Diploma": "sc:Diploma",
+      "issuer": {
+        "@id": "sc:issuer",
+        "@type": "@json"
+      },
+      "authorisation": {
+        "@id": "sc:authorisation",
+        "@type": "@id"
+      },
+      "diplomaNumber": {
+        "@id": "sc:diplomaNumber",
+        "@type": "xsd:string"
+      },
+      "programmeId": {
+        "@id": "sc:programmeId",
+        "@type": "xsd:string"
+      },
+      "programmeName": {
+        "@id": "sc:programmeName",
+        "@type": "xsd:string"
+      },
+      "degree": {
+        "@id": "schema:educationalCredentialAwarded",
+        "@type": "xsd:string"
+      },
+      "awardDate": {
+        "@id": "sc:awardDate",
+        "@type": "xsd:date"
+      },
+      "graduateHash": {
+        "@id": "sc:graduateHash",
+        "@type": "xsd:string"
+      }
+    }
+  ],
+  "@id": "https://scopecheck.example/profiles/academia/Diploma",
+  "schema:title": "Diploma",
+  "schema:description": "Issued by an accredited institution to a graduate. Points to the ProgrammeAccreditation TAR. Pseudonymous: graduateHash only, no names.",
+  "tar:qualities": {
+    "issuer_role": "accredited institution",
+    "personal_data": "salted hash only"
+  }
+}

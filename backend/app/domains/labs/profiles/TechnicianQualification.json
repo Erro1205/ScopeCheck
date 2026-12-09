@@ -1,0 +1,61 @@
+{
+  "@context": [
+    "{{ROOT_PROFILE}}",
+    {
+      "@version": 1.1,
+      "type": "@type",
+      "domain": {
+        "@id": "sc:domain",
+        "@type": "xsd:string"
+      },
+      "status": {
+        "@id": "sc:status",
+        "@type": "xsd:string"
+      },
+      "event": {
+        "@id": "sc:event",
+        "@type": "xsd:string"
+      },
+      "effectiveFrom": {
+        "@id": "sc:effectiveFrom",
+        "@type": "xsd:dateTime"
+      },
+      "note": {
+        "@id": "sc:note",
+        "@type": "xsd:string"
+      },
+      "proof": {
+        "@id": "sc:proof",
+        "@type": "@json"
+      },
+      "TechnicianQualification": "sc:TechnicianQualification",
+      "issuer": {
+        "@id": "sc:issuer",
+        "@type": "@json"
+      },
+      "authorisation": {
+        "@id": "sc:authorisation",
+        "@type": "@id"
+      },
+      "qualificationId": {
+        "@id": "sc:qualificationId",
+        "@type": "xsd:string"
+      },
+      "holderHash": {
+        "@id": "sc:holderHash",
+        "@type": "xsd:string"
+      },
+      "scope": {
+        "@id": "sc:scope",
+        "@container": "@set"
+      }
+    }
+  ],
+  "@id": "https://scopecheck.example/profiles/labs/TechnicianQualification",
+  "schema:title": "Technician qualification (authorised signatory)",
+  "schema:description": "Issued by an accredited laboratory to a technician. Pseudonymous: qualificationId and a salted holderHash only, no names. scope lists the test methods the technician may sign for.",
+  "tar:qualities": {
+    "issuer_role": "accredited laboratory",
+    "personal_data": "salted hash only"
+  }
+}
