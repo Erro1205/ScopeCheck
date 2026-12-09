@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scopecheck"
+version = "0.1.0"
+description = "Verify that a credential is authentic and that its issuer was authorised for that exact scope on that exact date."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "cryptography>=42",
+    "pycryptodome>=3.20",
+    "reportlab>=4.2",
+    "segno>=1.6",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"*" = ["*.json", "*.html", "*.js", "*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests"]
