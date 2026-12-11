@@ -1,0 +1,85 @@
+{
+  "@context": [
+    "{{ROOT_PROFILE}}",
+    {
+      "@version": 1.1,
+      "type": "@type",
+      "domain": {
+        "@id": "sc:domain",
+        "@type": "xsd:string"
+      },
+      "status": {
+        "@id": "sc:status",
+        "@type": "xsd:string"
+      },
+      "event": {
+        "@id": "sc:event",
+        "@type": "xsd:string"
+      },
+      "effectiveFrom": {
+        "@id": "sc:effectiveFrom",
+        "@type": "xsd:dateTime"
+      },
+      "note": {
+        "@id": "sc:note",
+        "@type": "xsd:string"
+      },
+      "proof": {
+        "@id": "sc:proof",
+        "@type": "@json"
+      },
+      "WorkExperienceCertificate": "sc:WorkExperienceCertificate",
+      "issuer": {
+        "@id": "sc:issuer",
+        "@type": "@json"
+      },
+      "authorisation": {
+        "@id": "sc:authorisation",
+        "@type": "@id"
+      },
+      "certificateNumber": {
+        "@id": "sc:certificateNumber",
+        "@type": "xsd:string"
+      },
+      "jobTitle": {
+        "@id": "schema:jobTitle",
+        "@type": "xsd:string"
+      },
+      "activityCode": {
+        "@id": "sc:activityCode",
+        "@type": "xsd:string"
+      },
+      "startDate": {
+        "@id": "schema:startDate",
+        "@type": "xsd:date"
+      },
+      "endDate": {
+        "@id": "schema:endDate",
+        "@type": "xsd:date"
+      },
+      "workingTime": {
+        "@id": "sc:workingTime",
+        "@type": "xsd:string"
+      },
+      "duties": {
+        "@id": "sc:duties",
+        "@type": "xsd:string"
+      },
+      "issueDate": {
+        "@id": "sc:issueDate",
+        "@type": "xsd:date"
+      },
+      "employeeHash": {
+        "@id": "sc:employeeHash",
+        "@type": "xsd:string"
+      }
+    }
+  ],
+  "@id": "https://scopecheck.example/profiles/employment/WorkExperienceCertificate",
+  "schema:title": "Work-experience certificate",
+  "schema:description": "Issued by a registered employer to an employee. Points to the BusinessRegistration TAR. activityCode must be a registered activity for the whole employment period. Pseudonymous: employeeHash only, no names.",
+  "tar:qualities": {
+    "issuer_role": "registered employer",
+    "personal_data": "salted hash only"
+  }
+}
