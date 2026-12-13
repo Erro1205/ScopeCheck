@@ -14,9 +14,12 @@ BlockJump Open Innovation Challenge 1: Certifications.
 
 ## Run it (one command)
 
-You need Docker Desktop. On Windows, use Git Bash or PowerShell.
+You need Git and Docker Desktop (running). On Windows, use Git Bash or PowerShell. The first start
+downloads and builds everything, so give it a few minutes.
 
 ```bash
+git clone https://github.com/Erro1205/ScopeCheck.git
+cd ScopeCheck
 docker compose up -d --build                         # Registry + local chain + app
 docker compose exec app python scripts/seed_demo.py  # optional: demo data for all three domains
 docker compose exec app python scripts/demo_scenarios.py
@@ -36,6 +39,26 @@ or, with `make`: `make up`, `make seed`, `make demo`.
 Everything is bound to `127.0.0.1`. The Registry has no authentication, so only
 the app calls it. To start from a clean chain: `docker compose down -v` (chain,
 registry and app data must be wiped together).
+
+Ports 8000, 6060 and 8545 must be free. If 8000 is taken, put `APP_PORT=8010` and
+`PUBLIC_BASE_URL=http://localhost:8010` in a file named `.env` next to `docker-compose.yml` before the
+first start, and open http://localhost:8010 instead.
+
+## Try it in five minutes
+
+1. **See a valid result.** The seed command prints verify links. Open the `labs` one: all six checks pass.
+   (After `demo_scenarios.py` it carries a notice, because that script suspends the lab.)
+2. **Register a business.** Open http://localhost:8000/portal/join, type `demo` and pick Dardania Web
+   Studio. Click "Send a code to the business", type the code shown on the page, then "Register my business".
+3. **Issue a certificate.** On the page that opens, click "Issue work-experience certificate" and fill it
+   in, with business activity `62.01` and today as the start date. Sign it, then open its verify page: valid.
+4. **Make one fail.** Issue another with activity `41.20`: it can be signed, but the verify page says
+   "Not valid", because the business is not registered for construction.
+5. **Change a PDF.** Download a certificate's PDF, edit a value and drop it on http://localhost:8000/verify/:
+   the change is caught.
+
+All companies, authorities and people in the demo are made up or simulated. There is no login: run it on
+your own computer only.
 
 ## The six checks
 
@@ -219,7 +242,7 @@ frontend/src/
   pages/      VerifyPage and the portal pages
 scripts/      seed_demo.py, demo_scenarios.py
 tests/        canonical JSON (Python = JS), the six checks (Python = JS engine), work experience, PDF layouts, point-in-time versions, scope normaliser, registry client
-docs/         architecture and report
+docs/         architecture
 ```
 
 Tests: `make test` (in Docker) or `make test-local`.
