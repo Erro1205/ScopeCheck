@@ -1,0 +1,76 @@
+# ScopeCheck: Compellio Registry + local chain + our app.
+#
+#   docker compose up -d --build       # start everything
+#   docker compose exec app python scripts/seed_demo.py
+#
+# Only the app (port 8000) is meant for people. The Registry has no
+# authentication, so it is bound to 127.0.0.1 for debugging (Swagger at
+# http://localhost:6060/swagger) and only the app calls it.
+name: scopecheck
+
+services:
+  ethereum:
+    # Local EVM chain with prefunded accounts (Anvil, from the Compellio example).
+    image: ghcr.io/foundry-rs/foundry:stable
+    entrypoint: ["anvil"]
+    command: ["--host", "0.0.0.0", "--state", "/state/anvil.json", "--preserve-historical-states"]
+    stop_grace_period: 30s
+    user: root
+    ports:
+      # The verify page re-checks checksums against the chain from the browser.
+      - "127.0.0.1:8545:8545"
+    volumes:
+      - anvil-state:/state
+
+  registry-api:
+    image: ghcr.io/compellio/dcap-web:latest
+    depends_on: [ethereum]
+    ports:
+      - "127.0.0.1:6060:8080"
+    environment:
+      # Default: Anvil's first prefunded account. This key is PUBLIC: local chain only.
+      DCAP__PrivateKey: ${DCAP_PRIVATE_KEY:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
+      DCAP__BlockchainUrl: ${DCAP_BLOCKCHAIN_URL:-http://ethereum:8545/}
+      DCAP__BlockchainId: ${CHAIN_ID:-31337}
+      DCAP__UriPrefix: ${PUBLIC_BASE_URL:-http://localhost:8000}/api/public/tar/
+      ASPNETCORE_ENVIRONMENT: Development
+    volumes:
+      - registry-data:/data
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on: [registry-api, ethereum]
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    environment:
+      REGISTRY_URL: http://registry-api:8080
+      CHAIN_RPC_URL: ${CHAIN_RPC_URL:-http://ethereum:8545}
+      CHAIN_RPC_PUBLIC_URL: ${CHAIN_RPC_PUBLIC_URL:-http://localhost:8545}
+      CHAIN_ID: ${CHAIN_ID:-31337}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      REGISTRY_OWNER_ADDRESS: ${REGISTRY_OWNER_ADDRESS:-}
+      TRUST_ANCHOR_LABS: ${TRUST_ANCHOR_LABS:-dak}
+      TRUST_ANCHOR_ACADEMIA: ${TRUST_ANCHOR_ACADEMIA:-kaa}
+      TRUST_ANCHOR_EMPLOYMENT: ${TRUST_ANCHOR_EMPLOYMENT:-arbk}
+      DATA_DIR: /data
+    volumes:
+      - app-data:/data
+      - ./scripts:/app/scripts:ro
+      - ./tests:/app/tests:ro
+
+  explorer:
+    # Optional block explorer: docker compose --profile explorer up -d
+    image: otterscan/otterscan:latest
+    profiles: ["explorer"]
+    depends_on: [ethereum]
+    ports:
+      - "127.0.0.1:5100:80"
+    environment:
+      ERIGON_URL: "http://127.0.0.1:8545"
+
+volumes:
+  anvil-state:
+  registry-data:
+  app-data:
