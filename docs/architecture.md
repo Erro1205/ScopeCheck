@@ -10,8 +10,8 @@ browser ──► app (FastAPI, :8000) ──► Compellio Registry (:6060, loca
 
 | Generic role | Labs | Academia | Employment |
 |---|---|---|---|
-| Authority (trust anchor) | DAK | KAA | ARBK |
-| Authority type | accreditation body | quality-assurance agency | business registry |
+| Authority (trust anchor) | DAK | KAA | ScopeCheck, for employers that register themselves (a business registry could join later) |
+| Authority type | accreditation body | quality-assurance agency | public register check |
 | Authorisation TAR | `Accreditation` (scope: EN/ISO standards) | `ProgrammeAccreditation` (scope: programme ids) | `BusinessRegistration` (scope: NACE activity codes) |
 | Qualification TAR | `TechnicianQualification` | none | none |
 | Credential TAR | `TestCertificate` | `Diploma` | `WorkExperienceCertificate` |

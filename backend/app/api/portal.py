@@ -9,18 +9,27 @@ import asyncio
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from app.api.deps import ctx as get_ctx
+from app.api.deps import ctx as get_ctx, issuance
 from app.context import ACTOR_NAMES, AppContext
 from app.core.authority import AUTHORITY_KINDS
 from app.core.domain import Domain, all_domains, get_domain
-from app.core.models import utcnow
+from app.core.models import human_date, utcnow
+from app.domains.employment.scope import normalise_nace
 from app.registry.client import RegistryError
-from app.services import qr
+from app.services import qr, signup
 from app.services.collector import Collector
-from app.services.register import RegisterFile, check_employer
+from app.services.issuance import IssuanceService
+from app.services.register import (
+    DEMO_CONTACTS,
+    DEMO_PREFIX,
+    Business,
+    RegisterFile,
+    check_employer,
+    search_businesses,
+)
 
 router = APIRouter(prefix="/api/portal", tags=["portal"])
 
@@ -51,6 +60,7 @@ def domain_info(domain: Domain, ctx: AppContext) -> dict:
     anchor = ctx.anchors.for_domain(domain.name)
     return {**domain.describe(), "defaultBasis": domain.default_basis, "authority": domain.trust_anchor_id,
             "authorityName": anchor.name if anchor else domain.trust_anchor_id, "formFields": form_fields(domain),
+            "signupAuthority": domain.signup_authority[0] if domain.signup_authority else None,
             "grantForm": domain.grant_form}
 
 
@@ -218,3 +228,78 @@ def register_check(body: EmployerCheckIn, c: AppContext = Depends(get_ctx)) -> d
                               today=utcnow().date())
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+# --- employers sign themselves up ----------------------------------------------------------------------
+
+def _registered(c: AppContext, number: str) -> str | None:
+    """The issuer id this business already has. Registrations by untrusted bodies don't
+    count, so nobody can block a business by inventing one."""
+    trusted = {a.id for a in c.anchors.all() if a.domain == "employment"}
+    return next((r["subjectId"] for r in c.store.list_records(domain="employment", kind="authorisation")
+                 if r.get("reference") == number and r.get("issuerId") in trusted), None)
+
+
+def _business(c: AppContext, b: Business) -> dict:
+    today = utcnow().date()
+    _, file_date = signup.look_up(RegisterFile(c.settings.register_path), b.nui, today)
+    issuer_id = _registered(c, b.nui)
+    return {"number": b.nui, "name": b.name, "status": b.status, "registered": b.registered, "closed": b.closed,
+            "activityCode": normalise_nace(b.activity_code) if b.activity_code else None, "activity": b.activity,
+            "demo": b.nui.startswith(DEMO_PREFIX), "fileDate": file_date.isoformat(), "issuerId": issuer_id,
+            "problem": None if issuer_id else signup.problem(b, file_date, today)}
+
+
+def _open_business(c: AppContext, number: str) -> tuple[Business, date]:
+    """The business, if it may sign up now; otherwise a 400 that says why."""
+    today = utcnow().date()
+    b, file_date = signup.look_up(RegisterFile(c.settings.register_path), number, today)
+    if _registered(c, b.nui):
+        raise signup.SignupError("This business is already on ScopeCheck.")
+    if why := signup.problem(b, file_date, today):
+        raise signup.SignupError(why)
+    return b, file_date
+
+
+class CodeIn(BaseModel):
+    number: str = Field(min_length=1, max_length=60)
+
+
+class SignupIn(BaseModel):
+    session: str = Field(min_length=1, max_length=100)
+    code: str = Field(min_length=1, max_length=20)
+
+
+@router.get("/employers/search")
+def search_employers(q: str = Query(min_length=3, max_length=100), c: AppContext = Depends(get_ctx)) -> dict[str, Any]:
+    if len(q.strip()) < 3:
+        raise HTTPException(400, "Type at least 3 characters.")
+    register = RegisterFile(c.settings.register_path)
+    return {"businesses": [_business(c, b) for b in search_businesses(register, q)], "file": register.info() is not None}
+
+
+@router.post("/employers/code")
+async def send_code(body: CodeIn, c: AppContext = Depends(get_ctx)) -> dict[str, Any]:
+    """Send a one-time code to the contact the business is known by. Only made-up businesses
+    have one, so nothing is really sent: the code comes back for the page's demo inbox."""
+    b, _ = _open_business(c, body.number)
+    session, code = c.signups.create(b.nui)
+    sent = {"session": session, "sentTo": DEMO_CONTACTS[b.nui], "minutes": signup.CODE_MINUTES}
+    return {**sent, "demoCode": code} if b.nui.startswith(DEMO_PREFIX) else sent
+
+
+@router.post("/employers", status_code=201)
+async def sign_up(body: SignupIn, c: AppContext = Depends(get_ctx),
+                  svc: IssuanceService = Depends(issuance)) -> dict[str, Any]:
+    async with c.signups.lock:
+        b, file_date = _open_business(c, c.signups.check(body.session, body.code))
+        demo = b.nui.startswith(DEMO_PREFIX)
+        source = "Made-up demo register" if demo else "ARBK public data"
+        result = await svc.grant(
+            "employment", subject_id=f"biz-{b.nui}", subject_name=b.name, scope=[normalise_nace(b.activity_code)],
+            valid_from=signup.valid_from(b, file_date), valid_to=date(2099, 12, 31),
+            basis=f"{source}, {human_date(file_date)}", reference=b.nui,
+            authority_id=get_domain("employment").signup_authority[0],
+            note="Registered by the business with a one-time code" + (" (demo)" if demo else ""))
+        c.signups.finish(body.session)
+    return {**result, "issuerId": f"biz-{b.nui}"}

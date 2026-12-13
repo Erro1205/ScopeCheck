@@ -126,7 +126,9 @@ async def register_profiles(domain: str, svc: IssuanceService = Depends(issuance
 
 @router.post("/{domain}/authorisations", status_code=201)
 async def grant(domain: str, body: GrantIn, svc: IssuanceService = Depends(issuance)) -> dict:
-    domain_or_404(domain)
+    d = domain_or_404(domain)
+    if d.signup_authority and (body.authorityId or d.trust_anchor_id) == d.signup_authority[0]:
+        raise HTTPException(400, "ScopeCheck only registers a business after its owner confirms it with a code.")
     return await svc.grant(domain, subject_id=body.subjectId, subject_name=body.subjectName, scope=body.scope,
                            valid_from=body.validFrom, valid_to=body.validTo, basis=body.basis,
                            reference=body.reference, authority_id=body.authorityId,
@@ -260,6 +262,7 @@ async def credential_pdf(tar_id: str, v: int | None = Query(default=None),
     body = pdf.credential_pdf(domain.name, pdf.PrintData(
         fields=data, issuer_name=data["issuer"]["name"],
         authority_name=auth_data.get("authority", {}).get("name", "unknown"),
+        signed_up=bool(domain.signup_authority and auth_data.get("authority", {}).get("id") == domain.signup_authority[0]),
         accreditation_ref=auth_data.get("reference", ""), accreditation_basis=auth_data.get("basis", ""),
         tar_id=tar_id, version=printed.version, checksum=(printed.registry_checksum or "0x" + printed.computed_checksum).lower(),
         verify_url=qr.verify_url(c.settings.public_base_url, tar_id, printed.version, printed.registry_checksum),

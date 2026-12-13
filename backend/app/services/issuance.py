@@ -107,11 +107,16 @@ class IssuanceService:
         domain = get_domain(current["domain"])
         if current.get("type") != domain.authorisation_type:
             raise IssuanceError(f"{tar_id} is not a {domain.authorisation_type}")
+        event = AuthorisationEvent(event)
+        if (domain.signup_authority and current["authority"]["id"] == domain.signup_authority[0]
+                and event in (AuthorisationEvent.SCOPE_EXTENSION, AuthorisationEvent.RENEWAL)):
+            raise IssuanceError("This employer registered itself, so its activity and dates come from the business "
+                                "register's data and cannot be added to by hand.")
         authority_key = self.ctx.keys.get_or_create(current["authority"]["id"])
         payload = lifecycle.transition_authorisation(
             domain, current, event, items=items, valid_from=valid_from, valid_to=valid_to,
             effective_from=effective_from, note=note)
-        rec = await self._update(f"{AuthorisationEvent(event).value} {tar_id}", tar_id,
+        rec = await self._update(f"{event.value} {tar_id}", tar_id,
                                  sign_payload(payload, authority_key))
         return _result(rec)
 

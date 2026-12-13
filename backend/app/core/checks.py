@@ -166,16 +166,20 @@ def check_accredited_issuer(bundle: VerificationBundle, cv: TarVersion, domain: 
                             anchors: TrustAnchors) -> CheckResult:
     claims = cv.data
     a = domain.authorisation_noun
-    anchor = anchors.for_domain(domain.name)
     auth = bundle.authorisation
+    # A record is checked against the anchor it names; if that isn't pinned, against the domain's authority.
+    named = auth.versions[0].data.get("authority", {}).get("id") if auth else None
+    anchor = anchors.for_domain(domain.name, named)
     kind = authority_kind(domain.authority_kind)
     if anchor is None:
         return _r("accredited_issuer", S.FAIL, f"No trust anchor is configured for {domain.label}.")
-    if anchor.kind and anchor.kind != kind.id:
+    if anchor.kind and anchor.kind not in domain.authority_kinds():
         need = kind.label.lower()
         return _r("accredited_issuer", S.FAIL,
                   f"{anchor.name} is pinned as {_article(anchor.kind)} {anchor.kind.replace('-', ' ')}, but the "
                   f"{domain.label.lower()} domain needs {_article(need)} {need}.")
+    if anchor.kind:
+        kind = authority_kind(anchor.kind)
     if auth is None:
         return _r("accredited_issuer", S.FAIL,
                   f"The {domain.credential_noun} does not point to a readable {a} record.")
@@ -214,7 +218,7 @@ def check_accredited_issuer(bundle: VerificationBundle, cv: TarVersion, domain: 
 
     latest = auth.latest.data
     return _r("accredited_issuer", S.PASS,
-              f"{latest['subject']['name']} is {domain.authorised_by} {anchor.name} ({latest.get('reference', '')}).",
+              f"{latest['subject']['name']} is {kind.authorised_by or domain.authorised_by} {anchor.name} ({latest.get('reference', '')}).",
               [f"{_cap(a)} TAR: {auth.tar_id}",
                f"Authority type: {kind.label}",
                f"Trust anchor key: {anchor.keyId}",

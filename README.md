@@ -7,9 +7,8 @@ issuer was accredited for that exact scope on that exact date. An
 accreditation body registers each lab's accreditation, with its scope, as a TAR
 (Tokenised Asset Record) on the Compellio Registry; the lab registers each test
 certificate as a TAR that points to its accreditation. The same engine runs two
-more domains: KAA → accredited study programme → diploma, and ARBK (the business
-registry) → employer registered for business activities → work-experience
-certificate.
+more domains: KAA → accredited study programme → diploma, and an employer found in
+the business register → work-experience certificate.
 
 BlockJump Open Innovation Challenge 1: Certifications.
 
@@ -43,7 +42,7 @@ registry and app data must be wiped together).
 | Check | Passes when |
 |---|---|
 | **Authentic** | SHA-256(JCS(payload)) equals `getChecksum(version)` on the TAR contract, for the credential and every record it relies on. |
-| **Accredited issuer** | The trust anchor is pinned as the type of authority the domain needs (see below). Every version of the accreditation is signed with its key (DAK, KAA, ARBK), names the credential's issuer, and the credential is signed with the key that accreditation gives the issuer. A self-registered "accreditation" fails. |
+| **Accredited issuer** | The trust anchor is pinned as the type of authority the domain needs (see below). Every version of the accreditation is signed with its key (DAK, KAA, ScopeCheck), names the credential's issuer, and the credential is signed with the key that accreditation gives the issuer. A self-registered "accreditation" fails. |
 | **In scope** | The credential's standard (programme, business activity) is in the accreditation version in effect on the test date, after normalisation. For work experience: in every version in effect during the whole employment period. |
 | **Valid on date** | That version was active and within validFrom..validTo, **and** the credential was registered on-chain no earlier than the test date, within 30 days of it, and before any suspension or scope reduction took effect. This blocks backdating. For work experience the employer must also have been registered and active on every day of the employment period, which must end by the issue date. |
 | **Not withdrawn** | The credential was not revoked. A later suspension or scope reduction of the lab is shown as a notice: the certificate stays historically valid. |
@@ -63,7 +62,8 @@ result, so a business registration is never read as an accreditation.
 |---|---|---|---|
 | Accreditation body | DAK | The lab is competent for the listed test methods (ISO/IEC 17025) | That a particular test result is correct |
 | Quality-assurance agency | KAA | The institution may award degrees in the listed programmes | How well an individual graduate performed |
-| Business registry | ARBK | The employer existed, was active and was registered for the listed business activities | That the person actually worked there |
+| Business registry (not used for now) | none | The employer existed, was active and was registered for the listed business activities | That the person actually worked there |
+| Public register check | ScopeCheck | The business register's public data listed the employer as open with that main activity when it registered here, and the request came from the business | Approval by the registry, which took no part; nor that the person actually worked there |
 
 A trust anchor pinned with the wrong type (say, a business registry as the anchor for labs)
 fails "Accredited issuer". A future domain such as nursing licences would add a "licensing body".
@@ -71,8 +71,8 @@ fails "Accredited issuer". A future domain such as nursing licences would add a 
 ## Work experience
 
 Workers who move abroad, or whose employer closes, often cannot prove their experience, and
-employer letters are easy to forge. Here ARBK registers an employer with its NACE business
-activities (`41` covers every class in division 41, such as `41.20`); the employer issues a
+employer letters are easy to forge. Here an employer registers itself with the main NACE business
+activity the business register lists for it, such as `62.01`; the employer issues a
 work-experience certificate (job title, activity, start and end date, working time) as a TAR. The
 verify page then shows whether the employer was registered, active and registered for that activity
 on every day of the employment period. A certificate issued before a company closes stays valid,
@@ -90,6 +90,24 @@ What it does not prove: that the person really worked there, or for as long as s
 dates were recorded afterwards. The employer alone vouches for that. Checking the period against
 monthly pension contributions would close that gap (see `docs/architecture.md`), but needs the
 pension fund to take part.
+
+### A business registers itself (no registry needed)
+
+The business registry (ARBK) does not take part, so an employer registers itself at `/portal/join`: it
+finds its business by name or number, confirms with a one-time code that the business is its own, and can then issue.
+There are no accounts or passwords. ScopeCheck signs the registration with its own key, pinned as a
+separate type of authority, so verifiers read "listed in the business register, as checked by
+ScopeCheck" and never "registered with ARBK". The activity and dates come from the register's data
+and cannot be added to by hand. The file gives only the month of registration, so cover starts on
+the first of the next month.
+
+Being listed shows that a business exists, not who owns it, and ARBK's public data has no contact
+details to send a code to. Real businesses can therefore be found but not registered yet; only the
+made-up `DEMO-…` ones can finish, and their code is shown on the page instead of being sent. The code
+works once, for 10 minutes, with 5 tries. The rules are in `services/signup.py`.
+
+If a business registry joins later, set `TRUST_ANCHOR_EMPLOYMENT` to its id (e.g. `arbk`): it can then
+register employers itself, with several activities, and its records are trusted next to ScopeCheck's.
 
 ### Automatic employer check against the business register (advisory)
 
@@ -128,7 +146,8 @@ build compiles it and FastAPI serves it, so `docker compose up -d --build` is st
 | Page | What it is for |
 |---|---|
 | `/portal` | Dashboard with a get-started guide, then authorities (with their type), issuers and credentials |
-| `/portal/authorities/<id>` | Grant accreditations or registrations (DAK, KAA, ARBK, or an untrusted body for testing) |
+| `/portal/join` | A business registers itself: find it in the register, confirm with a code |
+| `/portal/authorities/<id>` | What the authority has granted; grant accreditations (DAK, KAA, or an untrusted body for testing) |
 | `/portal/authorisations/<tar>` | Version timeline; extend, reduce, suspend, reinstate, renew, withdraw |
 | `/portal/issuers/<id>` | Qualify technicians, issue certificates, diplomas or work-experience certificates, list what was issued |
 | `/portal/credentials/<tar>` | Details, QR code, professional PDF, revoke |
@@ -207,6 +226,6 @@ Tests: `make test` (in Docker) or `make test-local`.
 
 ## Limits of this proof of concept
 
-* Demo keys: the app holds the DAK, KAA, ARBK and issuer signing keys under `DATA_DIR/keys` and publishes the authorities' public keys in `trust-anchors.json`. In production each party keeps its own key and each authority publishes its trust anchor itself.
+* Demo keys: the app holds the DAK, KAA, ScopeCheck and issuer signing keys under `DATA_DIR/keys` and publishes the authorities' public keys in `trust-anchors.json`. In production each party keeps its own key and each authority publishes its trust anchor itself.
 * No authentication on the issuer API: it runs locally, next to the Registry.
-* ScopeCheck is a verification and anti-forgery aid. It does not make anyone compliant and does not replace statutory DAK, KAA or ARBK decisions. A work-experience certificate shows what a registered employer signed, not that the work happened.
+* ScopeCheck is a verification and anti-forgery aid. It does not make anyone compliant and does not replace decisions by DAK, KAA or the business registry. A work-experience certificate shows what a registered employer signed, not that the work happened.

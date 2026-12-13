@@ -18,6 +18,7 @@ from app.registry.chain import ChainError
 from app.registry.client import RegistryError
 from app.services.collector import NotACredential, NotFound
 from app.services.issuance import IssuanceError
+from app.services.signup import SignupError
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
@@ -51,6 +52,7 @@ def _error(status: int):
 
 app.add_exception_handler(IssuanceError, _error(400))
 app.add_exception_handler(LifecycleError, _error(400))
+app.add_exception_handler(SignupError, _error(400))
 app.add_exception_handler(NotACredential, _error(400))
 app.add_exception_handler(NotFound, _error(404))
 app.add_exception_handler(RegistryError, _error(502))

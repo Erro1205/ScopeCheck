@@ -27,12 +27,12 @@ class EmployerWorld:
     of buildings) and class 43.21 (electrical installation)."""
 
     def __init__(self, employment, keys, *, scope=("41", "43.21"), valid_from=date(2018, 3, 1),
-                 joined: datetime | None = None):
+                 joined: datetime | None = None, authority=("arbk", "ARBK"), key: str | None = None):
         self.domain = employment
-        self.arbk = keys.get_or_create("arbk")
+        self.arbk = keys.get_or_create(key or authority[0])
         self.employer = keys.get_or_create("emp-pb")
         reg = lifecycle.new_authorisation(
-            employment, profile_id="urn:profile:br", authority={"id": "arbk", "name": "ARBK"},
+            employment, profile_id="urn:profile:br", authority={"id": authority[0], "name": authority[1]},
             subject={"id": "emp-pb", "name": "Prishtina Builders LLC",
                      "publicKeyJwk": self.employer.public_jwk, "keyId": self.employer.key_id},
             scope=list(scope), valid_from=valid_from, valid_to=date(2099, 12, 31),

@@ -31,10 +31,12 @@ class Domain(ABC):
 
     # --- the authority at the top of the chain ---------------------------------------------
     # Its type (app.core.authority): what it confirms and what it does not.
-    authority_kind: ClassVar[str] = "accreditation-body"
+    authority_kind: str = "accreditation-body"
+    # A second trusted signer for issuers that sign themselves up: (authority id, its type).
+    signup_authority: ClassVar[tuple[str, str] | None] = None
 
     # --- wording used in verdicts ------------------------------------------------------
-    authority_noun: ClassVar[str] = "accreditation body"
+    authority_noun: str = "accreditation body"
     authorisation_noun: ClassVar[str] = "accreditation"   # "registration"
     authorised_word: ClassVar[str] = "accredited"         # "registered"
     authorised_by: ClassVar[str] = "accredited by"        # "registered with"
@@ -81,10 +83,22 @@ class Domain(ABC):
     def __init__(self, *, trust_anchor_id: str, registration_window_days: int):
         self.trust_anchor_id = trust_anchor_id
         self.registration_window_days = registration_window_days
+        if self.self_registration_only:
+            self.authority_kind = self.signup_authority[1]
+            self.authority_noun = "authority"
+
+    @property
+    def self_registration_only(self) -> bool:
+        """No registry takes part: the sign-up authority is the domain's only one."""
+        return bool(self.signup_authority) and self.trust_anchor_id == self.signup_authority[0]
 
     @property
     def requires_signer(self) -> bool:
         return self.qualification_type is not None
+
+    def authority_kinds(self) -> tuple[str, ...]:
+        kinds = (self.authority_kind, *([self.signup_authority[1]] if self.signup_authority else []))
+        return tuple(dict.fromkeys(kinds))
 
     def profile_types(self) -> list[str]:
         types = [self.authorisation_type, self.credential_type]
@@ -151,6 +165,7 @@ class Domain(ABC):
             "displayFields": [list(p) for p in self.display_fields],
             "printedCounts": dict(self.printed_counts),
             "authorityKind": authority_kind(self.authority_kind).to_dict(),
+            "authorityKinds": [authority_kind(k).to_dict() for k in self.authority_kinds()],
             "checkIds": list(self.check_ids),
             "checkLabels": dict(self.check_labels),
             "nouns": {"authority": self.authority_noun, "issuer": self.issuer_noun, "scope": self.scope_noun,

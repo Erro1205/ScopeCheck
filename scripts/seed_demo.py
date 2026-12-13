@@ -7,8 +7,8 @@ Labs:     DAK accredits the UBT construction-materials lab (demo) for six EN
           standards; the lab qualifies a technician and issues a test certificate.
 Academia: KAA accredits two UBT study programmes (one current, one lapsed in
           Sep 2025); UBT issues a diploma under the current one.
-Employment: ARBK registers a demo construction company (since March 2018) for
-          three business activities; it issues a work-experience certificate.
+Employment: a demo restaurant registers itself with a one-time code; it issues
+          a work-experience certificate. No business registry takes part.
 
 Already seeded? Domains missing from demo.json are added; the rest is kept.
 
@@ -29,6 +29,7 @@ import httpx
 BASE = os.environ.get("SCOPECHECK_URL", "http://localhost:8000").rstrip("/")
 DEMO_FILE = Path(os.environ.get("DATA_DIR", "data")) / "demo.json"
 TODAY = date.today()
+EMPLOYER = "DEMO-810000004"   # Rugova Kitchen LLC (demo)
 
 
 def call(client: httpx.Client, method: str, path: str, body: dict | None = None) -> dict:
@@ -178,29 +179,29 @@ def seed_employment(client: httpx.Client, out: dict) -> None:
     step("Registering TAR Profiles (BusinessRegistration, WorkExperienceCertificate)")
     out["profiles"] = call(client, "POST", "/api/issuer/employment/profiles")
 
-    step("ARBK registers a construction company (demo), in business since 1 March 2018")
-    reg = call(client, "POST", "/api/issuer/employment/authorisations", {
-        "subjectId": "emp-prishtina-builders",
-        "subjectName": "Prishtina Builders LLC (demo)",
-        "reference": "DEMO-810123456", "basis": "Law on Business Organizations",
-        "scope": ["41", "43.21", "71.12"],
-        "validFrom": "2018-03-01", "validTo": "2099-12-31",
-    })
-    out["registration"] = reg["tarId"]
+    step("A restaurant (demo) registers itself: ScopeCheck finds it in the register and checks a one-time code")
+    found = call(client, "GET", f"/api/portal/employers/search?q={EMPLOYER}")["businesses"][0]
+    if found["issuerId"]:
+        mine = call(client, "GET", "/api/issuer/records?domain=employment&kind=authorisation")
+        out["registration"] = next(r["tarId"] for r in mine if r["subjectId"] == found["issuerId"])
+    else:
+        sent = call(client, "POST", "/api/portal/employers/code", {"number": EMPLOYER})
+        out["registration"] = call(client, "POST", "/api/portal/employers",
+                                   {"session": sent["session"], "code": sent["demoCode"]})["tarId"]
 
-    step("The company issues a work-experience certificate (site engineer since April 2021)")
+    step("The company issues a work-experience certificate (head chef since April 2021)")
     cert = call(client, "POST", "/api/issuer/employment/credentials", {
-        "issuerId": "emp-prishtina-builders",
-        "authorisationTarId": reg["tarId"],
+        "issuerId": f"biz-{EMPLOYER}",
+        "authorisationTarId": out["registration"],
         "fields": {
-            "certificateNumber": f"PB-WE-{TODAY.year}-0007",
+            "certificateNumber": f"RK-WE-{TODAY.year}-0007",
             "employeeName": "Demo Employee",
-            "jobTitle": "Site engineer",
-            "activityCode": "41.20",
+            "jobTitle": "Head chef",
+            "activityCode": "56.10",
             "startDate": "2021-04-01",
             "endDate": (TODAY - timedelta(days=14)).isoformat(),
             "workingTime": "Full-time, 40 hours a week",
-            "duties": "Supervision of reinforced-concrete works and daily site reports",
+            "duties": "Menu planning, kitchen supervision and food-safety records",
             "issueDate": (TODAY - timedelta(days=2)).isoformat(),
         },
     })
@@ -211,13 +212,13 @@ def seed_employment(client: httpx.Client, out: dict) -> None:
 def seed_live_record(client: httpx.Client, out: dict) -> None:
     step("The company records a new hire when the job starts (still employed; end date added later)")
     rec = call(client, "POST", "/api/issuer/employment/credentials", {
-        "issuerId": "emp-prishtina-builders",
+        "issuerId": f"biz-{EMPLOYER}",
         "authorisationTarId": out["registration"],
         "fields": {
-            "certificateNumber": f"PB-WE-{TODAY.year}-0012",
+            "certificateNumber": f"RK-WE-{TODAY.year}-0012",
             "employeeName": "Demo New Hire",
-            "jobTitle": "Electrician",
-            "activityCode": "43.21",
+            "jobTitle": "Waiter",
+            "activityCode": "56.10",
             "startDate": (TODAY - timedelta(days=5)).isoformat(),
             "workingTime": "Full-time, 40 hours a week",
             "issueDate": TODAY.isoformat(),

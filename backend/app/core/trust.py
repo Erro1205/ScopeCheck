@@ -35,21 +35,25 @@ class TrustAnchor:
 
 class TrustAnchors:
     def __init__(self, anchors: list[TrustAnchor] | None = None):
-        self._by_domain: dict[str, TrustAnchor] = {}
+        # Usually one per domain. The first is the domain's own authority; employment also
+        # trusts ScopeCheck's register check, so a record is matched by the id it names.
+        self._anchors: dict[tuple[str, str], TrustAnchor] = {}
         for a in anchors or []:
             self.add(a)
 
     def add(self, anchor: TrustAnchor) -> None:
-        self._by_domain[anchor.domain] = anchor
+        self._anchors[(anchor.domain, anchor.id)] = anchor
 
-    def for_domain(self, domain: str) -> TrustAnchor | None:
-        return self._by_domain.get(domain)
+    def for_domain(self, domain: str, authority_id: str | None = None) -> TrustAnchor | None:
+        """The anchor with this id, or else the domain's own authority."""
+        pinned = [a for a in self._anchors.values() if a.domain == domain]
+        return next((a for a in pinned if a.id == authority_id), pinned[0] if pinned else None)
 
     def all(self) -> list[TrustAnchor]:
-        return list(self._by_domain.values())
+        return list(self._anchors.values())
 
     def to_json(self) -> dict:
-        return {"anchors": [asdict(a) for a in self._by_domain.values()]}
+        return {"anchors": [asdict(a) for a in self._anchors.values()]}
 
     @classmethod
     def from_json(cls, data: dict) -> "TrustAnchors":

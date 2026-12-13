@@ -1,5 +1,6 @@
-"""Work experience: business registry (ARBK) -> employer registered for business
-activities -> work-experience certificate.
+"""Work experience: the business register -> employer registered for business activities ->
+work-experience certificate. No registry takes part for now: employers register themselves and
+ScopeCheck checks the register's public data (TRUST_ANCHOR_EMPLOYMENT, services/signup.py).
 
 What it proves: the employer signed the certificate, and the employer legally
 existed, was active and was registered for the activity of the job on every day
@@ -52,6 +53,7 @@ class EmploymentDomain(Domain):
     qualification_type = None
     credential_type = "WorkExperienceCertificate"
     authority_kind = "business-registry"
+    signup_authority = ("scopecheck", "public-register-check")
     authority_noun = "business registry"
     authorisation_noun = "registration"
     authorised_word = "registered"
@@ -77,7 +79,7 @@ class EmploymentDomain(Domain):
     printed_counts = {"certificateNumber": 2, "jobTitle": 2, "startDate": 2, "endDate": 2, "issueDate": 3}
     default_basis = "Law on Business Organizations"
     grant_form = {
-        "title": "Register an employer", "subjectPlaceholder": "e.g. Prishtina Builders LLC",
+        "title": "Register an employer", "subjectPlaceholder": "e.g. Dardania Web Studio LLC",
         "referenceLabel": "Business number", "referencePlaceholder": "810123456",
         "scopePlaceholder": "41.20",
         "scopeHint": "Type a NACE activity code and press Enter, e.g. 41.20. A division such as 41 covers every class in it.",

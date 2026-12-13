@@ -37,6 +37,7 @@ class PrintData:
     signer_id: str | None = None       # technician qualification id
     signer_name: str | None = None     # off-chain
     signer_methods: list[str] = field(default_factory=list)
+    signed_up: bool = False            # the employer signed itself up; the registry took no part
 
 
 # --- helpers ------------------------------------------------------------------------------------------
@@ -430,7 +431,8 @@ def work_certificate_pdf(p: PrintData) -> bytes:
     # letterhead: employer left, certificate number right
     y = H - 21 * mm
     y_left = _lines(c, L, y, _wrap(c, p.issuer_name, "Helvetica-Bold", 17, inner * 0.6), "Helvetica-Bold", 17, 20, INK)
-    reg = f"Registered with {p.authority_name}" + (f" · Business no. {p.accreditation_ref}" if p.accreditation_ref else "")
+    by = "Listed in the business register, as checked by" if p.signed_up else "Registered with"
+    reg = f"{by} {p.authority_name}" + (f" · Business no. {p.accreditation_ref}" if p.accreditation_ref else "")
     y_left = _lines(c, L, y_left + 6, _wrap(c, reg, "Helvetica", 8.8, inner * 0.6), "Helvetica", 8.8, 11.5, MUTED)
     _spaced(c, R, y + 2, "WORK-EXPERIENCE CERTIFICATE", "Helvetica-Bold", 7.8, PINE, 1.4, align="right")
     c.setFont("Helvetica-Bold", 15)
@@ -529,6 +531,10 @@ def work_certificate_pdf(p: PrintData) -> bytes:
     c.line(L, 18 * mm, R, 18 * mm)
     foot = ("The employer states the facts of employment. Registration with the business registry confirms that the "
             "employer existed, was active and was registered for the activity; it does not confirm the employment itself.")
+    if p.signed_up:
+        foot = ("The employer states the facts of employment. ScopeCheck found the employer open in the business "
+                "register's public data when it registered here. The registry did not take part, and nobody but the "
+                "employer confirms the employment itself.")
     _lines(c, L, 14 * mm, _wrap(c, foot, "Helvetica", 7, inner * 0.78), "Helvetica", 7, 8.5, MUTED)
     c.setFont("Helvetica", 7)
     c.setFillColor(MUTED)

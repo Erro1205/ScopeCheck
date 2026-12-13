@@ -16,10 +16,11 @@ class AuthorityKind:
     label: str
     confirms: str
     does_not_confirm: str
+    authorised_by: str = ""   # how a verdict says it, when the domain's own words would claim too much
 
     def to_dict(self) -> dict[str, str]:
         return {"id": self.id, "label": self.label, "confirms": self.confirms,
-                "doesNotConfirm": self.does_not_confirm}
+                "doesNotConfirm": self.does_not_confirm, "authorisedBy": self.authorised_by}
 
 
 AUTHORITY_KINDS: dict[str, AuthorityKind] = {k.id: k for k in (
@@ -35,6 +36,15 @@ AUTHORITY_KINDS: dict[str, AuthorityKind] = {k.id: k for k in (
         "business-registry", "Business registry",
         "The employer legally existed, was active and was registered for the listed business activities.",
         "That the person actually worked there: the employer alone vouches for that."),
+    # Employers that sign themselves up (services/signup.py): ScopeCheck reads the register's
+    # public data and signs what it found. The registry itself takes no part.
+    AuthorityKind(
+        "public-register-check", "Public register check",
+        "When the employer registered here, the business register's public data listed it as open with this main activity, "
+        "and ScopeCheck checked that the request came from the business.",
+        "Approval by the business registry, which took no part. Nor that the person actually worked there: "
+        "the employer alone vouches for that.",
+        "listed in the business register, as checked by"),
 )}
 
 

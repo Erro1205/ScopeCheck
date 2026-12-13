@@ -16,6 +16,7 @@ from app.config import Settings  # noqa: E402
 from app.core import lifecycle  # noqa: E402
 from app.core.canonical import checksum  # noqa: E402
 from app.core.domain import get_domain  # noqa: E402
+from app.domains.employment.domain import EmploymentDomain  # noqa: E402
 from app.core.models import AuthorisationEvent as AE, iso  # noqa: E402
 from app.core.signing import KeyStore, sign_payload  # noqa: E402
 from app.core.trust import TrustAnchor, TrustAnchors  # noqa: E402
@@ -52,7 +53,20 @@ def academia():
 
 @pytest.fixture
 def employment():
+    """With a business registry that takes part (TRUST_ANCHOR_EMPLOYMENT=arbk)."""
+    return EmploymentDomain(trust_anchor_id="arbk", registration_window_days=30)
+
+
+@pytest.fixture
+def self_registration():
+    """The default: no registry takes part, employers register themselves."""
     return get_domain("employment")
+
+
+@pytest.fixture
+def only_scopecheck(anchors):
+    """What the default deployment pins for employment."""
+    return TrustAnchors([a for a in anchors.all() if a.id != "arbk"])
 
 
 @pytest.fixture
@@ -65,7 +79,8 @@ def anchors(keys):
     out = TrustAnchors()
     for domain, actor, name, kind in (("labs", "dak", "DAK", "accreditation-body"),
                                       ("academia", "kaa", "KAA", "quality-assurance-agency"),
-                                      ("employment", "arbk", "ARBK", "business-registry")):
+                                      ("employment", "arbk", "ARBK", "business-registry"),
+                                      ("employment", "scopecheck", "ScopeCheck", "public-register-check")):
         k = keys.get_or_create(actor)
         out.add(TrustAnchor(id=actor, name=name, domain=domain, keyId=k.key_id, publicKeyJwk=k.public_jwk,
                             kind=kind))

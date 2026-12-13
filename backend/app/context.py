@@ -1,7 +1,7 @@
 """Everything the app shares between requests, built once at startup."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.config import Settings
 from app.core.domain import all_domains
@@ -10,13 +10,14 @@ from app.core.trust import TrustAnchor, TrustAnchors
 from app.registry.chain import ChainReader
 from app.registry.client import RegistryClient
 from app.registry.queue import RegistrationQueue
+from app.services.signup import SignupCodes
 from app.store import LocalStore
 
 # Display names of the demo authorities and issuers (ids are what counts).
 ACTOR_NAMES = {
     "dak": "DAK – Kosovo Accreditation Directorate",
     "kaa": "Kosovo Accreditation Agency (KAA)",
-    "arbk": "ARBK – Kosovo Business Registration Agency",
+    "scopecheck": "ScopeCheck",
 }
 
 
@@ -29,6 +30,7 @@ class AppContext:
     chain: ChainReader
     queue: RegistrationQueue
     anchors: TrustAnchors
+    signups: SignupCodes = field(default_factory=SignupCodes)
 
     async def aclose(self) -> None:
         await self.queue.stop()
@@ -54,21 +56,25 @@ def ensure_trust_anchors(ctx: AppContext) -> TrustAnchors:
 
     Each anchor is pinned with its authority type (accreditation body, quality-
     assurance agency, business registry), so a verifier knows what it vouches for.
-    Demo shortcut: the authorities' keys live with this app. In production DAK,
-    KAA and ARBK keep their own keys and publish this file themselves.
+    Demo shortcut: the authorities' keys live with this app. In production DAK and
+    KAA keep their own keys and publish this file themselves.
     """
     anchors = TrustAnchors()
     for domain in all_domains():
-        key = ctx.keys.get_or_create(domain.trust_anchor_id)
-        anchors.add(TrustAnchor(
-            id=domain.trust_anchor_id,
-            name=ACTOR_NAMES.get(domain.trust_anchor_id, domain.trust_anchor_id),
-            domain=domain.name,
-            keyId=key.key_id,
-            publicKeyJwk=key.public_jwk,
-            registryOwner=ctx.settings.registry_owner_address.lower(),
-            kind=domain.authority_kind,
-        ))
+        pinned = [(domain.trust_anchor_id, domain.authority_kind)]
+        if domain.signup_authority and not domain.self_registration_only:
+            pinned.append(domain.signup_authority)
+        for actor_id, kind in pinned:
+            key = ctx.keys.get_or_create(actor_id)
+            anchors.add(TrustAnchor(
+                id=actor_id,
+                name=ACTOR_NAMES.get(actor_id, actor_id),
+                domain=domain.name,
+                keyId=key.key_id,
+                publicKeyJwk=key.public_jwk,
+                registryOwner=ctx.settings.registry_owner_address.lower(),
+                kind=kind,
+            ))
     anchors.save(ctx.settings.trust_anchors_file)
     ctx.anchors = anchors
     return anchors

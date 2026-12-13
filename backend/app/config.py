@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     # Trust anchor (authority id) per domain.
     trust_anchor_labs: str = "dak"
     trust_anchor_academia: str = "kaa"
-    trust_anchor_employment: str = "arbk"
+    # "scopecheck": employers register themselves, checked against the register's public data.
+    # "arbk" (or another id): a business registry that takes part and registers them itself.
+    trust_anchor_employment: str = "scopecheck"
 
     # Optional: the wallet that must own every TAR contract (the Registry's wallet).
     registry_owner_address: str = ""

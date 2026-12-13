@@ -1,7 +1,7 @@
 """Compare a claimed job with ARBK's Open Data file (imported by scripts/import_arbk.py).
 
-Advisory only: nothing here is signed, anchored or part of the six checks. The file is a
-snapshot with the registration month, the closing date and the main activity, so a result
+The job check is advisory: it is not signed, anchored or part of the six checks. The same
+lookup lets an employer sign itself up (services/signup.py). The file is a snapshot with the registration month, the closing date and the main activity, so a result
 says what the file contradicts and what it cannot show. Another source (a live API) can
 replace `find` and keep `compare`.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -27,6 +28,12 @@ class Business:
     closed: str | None
     activity_code: str | None
     activity: str | None
+
+
+def _fold(text: str | None) -> str:
+    """Lower case without accents, so "ndertimi" finds "Ndërtimi"."""
+    plain = unicodedata.normalize("NFKD", text or "")
+    return " ".join("".join(c for c in plain if not unicodedata.combining(c)).casefold().split())
 
 
 class RegisterFile:
@@ -54,16 +61,40 @@ class RegisterFile:
             db.close()
         return Business(*row) if row else None
 
+    def search(self, text: str, limit: int) -> list[Business]:
+        db = self._connect()
+        try:
+            db.create_function("fold", 1, _fold, deterministic=True)
+            rows = db.execute("SELECT * FROM business WHERE nui = ?1 OR instr(fold(name), ?2) > 0 "
+                              "ORDER BY nui = ?1 DESC, fold(name) = ?2 DESC, length(name), nui LIMIT ?3",
+                              (text.strip(), _fold(text), limit)).fetchall()
+        finally:
+            db.close()
+        return [Business(*r) for r in rows]
+
 
 # Made-up companies for demos. Their numbers start with "DEMO-", so they can never be
 # mistaken for, or looked up as, real ones.
 DEMO_PREFIX = "DEMO-"
 DEMO_BUSINESSES = {b.nui: b for b in (
-    Business("DEMO-810123456", "Prishtina Builders LLC (demo)", "Regjistruar", "2018-03", None, "4120",
-             "Construction of buildings"),
     Business("DEMO-810000002", "Closed Builders LLC (demo)", "Shuar", "2015-06", "2023-03-01", "4120",
              "Construction of buildings"),
+    Business("DEMO-810000003", "Dardania Web Studio LLC (demo)", "Regjistruar", "2021-06", None, "6201",
+             "Computer programming activities"),
+    Business("DEMO-810000004", "Rugova Kitchen LLC (demo)", "Regjistruar", "2019-09", None, "5610",
+             "Restaurants and mobile food service activities"),
 )}
+# Where a sign-up code would go. ARBK's public data has no contact details for real businesses.
+DEMO_CONTACTS = {"DEMO-810000003": "info@dardania-web.example", "DEMO-810000004": "info@rugova-kitchen.example",
+                 "DEMO-810000002": "info@closed-builders.example"}
+
+
+def search_businesses(register: RegisterFile, text: str, limit: int = 8) -> list[Business]:
+    """By number or part of the name: made-up businesses first, then ARBK's file if imported."""
+    wanted = _fold(text)
+    demo = [b for b in DEMO_BUSINESSES.values() if wanted == _fold(b.nui) or wanted in _fold(b.name)]
+    real = register.search(text, limit) if register.info() else []
+    return (demo + real)[:limit]
 
 
 def check_employer(register: RegisterFile, number: str, *, start: date, end: date | None, as_of: date,

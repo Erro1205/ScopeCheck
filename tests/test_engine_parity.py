@@ -77,6 +77,14 @@ def employment_cases(employment, keys):
     add("work end recorded late", w, w.record(start=date(2026, 11, 2), recorded=date(2026, 11, 3),
                                               end=date(2026, 11, 6), end_recorded=date(2026, 12, 8)))
     add("work start recorded late", w, w.record(start=date(2026, 11, 2), recorded=date(2026, 12, 8)))
+
+    for name, kw in (("signed up", {"authority": ("scopecheck", "ScopeCheck")}),
+                     ("signed up, forged key", {"authority": ("scopecheck", "ScopeCheck"), "key": "rogue"}),
+                     ("scopecheck key claiming ARBK", {"authority": ("arbk", "ARBK"), "key": "scopecheck"}),
+                     ("arbk key claiming ScopeCheck", {"authority": ("scopecheck", "ScopeCheck"), "key": "arbk"}),
+                     ("unknown body", {"authority": ("fake", "Fake registry")})):
+        w = EmployerWorld(employment, keys, **kw)
+        add(f"work {name}", w, w.certificate())
     return cases
 
 
@@ -149,7 +157,14 @@ def _history(h: TarHistory | None):
 
 
 def test_browser_engine_matches_python(world, keys, academia, employment, anchors):
-    cases = build_cases(world, keys, academia) + employment_cases(employment, keys)
+    _compare(build_cases(world, keys, academia) + employment_cases(employment, keys), anchors)
+
+
+def test_engines_match_when_no_registry_takes_part(world, keys, academia, self_registration, only_scopecheck):
+    _compare(build_cases(world, keys, academia) + employment_cases(self_registration, keys), only_scopecheck)
+
+
+def _compare(cases, anchors):
     payload = []
     expected = {}
     for name, bundle, domain in cases:

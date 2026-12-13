@@ -69,9 +69,10 @@ def test_missing_file(tmp_path):
 
 
 @pytest.mark.parametrize("number, kw, expected", [
-    ("DEMO-810123456", {}, "ok"),
-    ("DEMO-810123456", {"start": date(2016, 1, 1)}, "conflict"),
-    ("DEMO-810123456", {"activity": "43.21"}, "unknown"),
+    ("DEMO-810000004", {"activity": "56.10"}, "ok"),
+    ("DEMO-810000004", {"activity": "56.10", "start": date(2016, 1, 1)}, "conflict"),
+    ("DEMO-810000004", {"activity": "43.21"}, "unknown"),
+    ("DEMO-810123456", {}, "unchecked"),                     # removed with ARBK
     ("DEMO-810000002", {}, "conflict"),                      # closed on 1 Mar 2023
     ("DEMO-810000002", {"end": None, "as_of": date(2022, 1, 1)}, "ok"),   # judged up to the issue date
     ("DEMO-404", {}, "unchecked"),
